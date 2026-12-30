@@ -50,6 +50,9 @@ body[data-realm="ice"]{--gold:#d9f7ff}body[data-realm="dragon"]{--gold:#ffd093;-
 @media(orientation:landscape) and (max-height:590px){.actions{margin-top:1vh;gap:3px}.actions button{min-height:29px}.edition{margin-top:3px}.menu .phoenix{width:8vh}.realm-name{font-size:9px}}
 @media(pointer:coarse),(max-width:760px){.controls button{min-height:44px;min-width:44px}.controls:has(.ice){padding-right:12px}.goal{max-width:90%}#stick{left:12px}}
 @media(max-width:365px){.controls:has(.ice) button{width:44px;height:44px}}
+html:has(.hud),body:has(.hud),main:has(.hud){overscroll-behavior:none;touch-action:none;overflow:hidden}
+#stick,#stick *{-webkit-touch-callout:none;-webkit-user-select:none;touch-action:none}
+@media(pointer:coarse) and (orientation:portrait){#stick{left:max(20px,env(safe-area-inset-left));bottom:16px}}
 </style></head>
 <body><canvas id="world" tabindex="0" aria-label="Game arena"></canvas><div id="wash"></div><div id="fx"></div><main></main><div id="lens"></div><div id="toast" role="status"></div><script type="module">var Dh=Object.defineProperty;var Ih=(i,e,t)=>e in i?Dh(i,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):i[e]=t;var he=(i,e,t)=>Ih(i,typeof e!="symbol"?e+"":e,t);(function(){const e=document.createElement("link").relList;if(e&&e.supports&&e.supports("modulepreload"))return;for(const r of document.querySelectorAll('link[rel="modulepreload"]'))n(r);new MutationObserver(r=>{for(const s of r)if(s.type==="childList")for(const a of s.addedNodes)a.tagName==="LINK"&&a.rel==="modulepreload"&&n(a)}).observe(document,{childList:!0,subtree:!0});function t(r){const s={};return r.integrity&&(s.integrity=r.integrity),r.referrerPolicy&&(s.referrerPolicy=r.referrerPolicy),r.crossOrigin==="use-credentials"?s.credentials="include":r.crossOrigin==="anonymous"?s.credentials="omit":s.credentials="same-origin",s}function n(r){if(r.ep)return;r.ep=!0;const s=t(r);fetch(r.href,s)}})();/**
  * @license
@@ -6907,12 +6910,28 @@ window.addEventListener("keydown", (i) => {
   e && Mi(e);
 });
 window.addEventListener("keyup", (i) => Or.delete(i.code));
+const touchScreen = navigator.maxTouchPoints > 0 || matchMedia("(pointer:coarse)").matches;
+let backgroundSince = null;
 window.addEventListener("blur", () => {
-  (zn(), zr());
+  if (!touchScreen) { zn(); zr(); }
+  else Or.clear();
 });
 document.addEventListener("visibilitychange", () => {
-  (document.hidden && zr(), Cg(document.hidden), (Ns = 0));
+  if (document.hidden) {
+    zn();
+    backgroundSince = Date.now();
+    if (!touchScreen) zr();
+  } else {
+    if (backgroundSince !== null && Date.now()-backgroundSince >= 1200) zr();
+    backgroundSince = null;
+  }
+  Cg(document.hidden);
+  Ns = 0;
 });
+function keepGameGesture(event) {
+  if (Je==="play" && event.cancelable && (event.type==="touchmove" || event.target.closest("#stick"))) event.preventDefault();
+}
+for (const type of ["touchstart","touchmove"]) window.addEventListener(type,keepGameGesture,{passive:false,capture:true});
 const As = (i, e) => +(Or.has(i) || Or.has(e));
 function Th() {
   var i;
@@ -6980,6 +6999,7 @@ function Th() {
   }
 }
 function bh(i) {
+  if (document.hidden) { Ns=0; requestAnimationFrame(bh); return; }
   const e = Ns ? Math.min(0.2, (i - Ns) * 0.001) : 0;
   ((Ns = i), Bo > 0 && (Bo -= e) <= 0 && ln());
   const t = document.body.classList.contains("home");
